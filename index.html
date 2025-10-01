@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Loan / PMT Calculator</title>
+  <meta name="description" content="A sleek, accessible loan calculator that explains APR and core terms in plain English." />
+  <style>
+    :root{
+      --bg:#0b1020;         /* page bg */
+      --card:#0f162d;       /* card bg */
+      --muted:#93a4c3;      /* secondary text */
+      --text:#e8eefc;       /* main text */
+      --ring:#7aa2ff;       /* focus ring */
+      --border:#1e2746;     /* card border */
+      --accent:#4b82ff;     /* buttons */
+      --accent-2:#6aa4ff;   /* hover */
+      --chip:#0b122a;       /* pill bg */
+      --good:#7CF29C;       /* success text */
+      --warn:#f6c36b;
+      --shadow: 0 12px 40px rgba(0,0,0,.35);
+      --radius: 16px;
+      --font: system-ui, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+    body{
+      margin:0; font-family:var(--font); color:var(--text); background:
+        radial-gradient(1200px 800px at 70% -20%, #2842a833, transparent 60%),
+        radial-gradient(900px 600px at -10% 100%, #1b8fff22, transparent 60%),
+        var(--bg);
+    }
+
+    .wrap{ max-width:1100px; margin: 48px auto; padding: 0 20px; }
+    header{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px;}
+    .title{ font-size: clamp(24px, 4vw, 36px); margin:0; letter-spacing:.2px }
+    .subtitle{ margin:6px 0 0; color:var(--muted); max-width: 70ch }
+
+    .grid{
+      display:grid; gap:18px;
+      grid-template-columns: 1.1fr .9fr;
+    }
+    @media (max-width: 880px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      background: linear-gradient(180deg, #0e1430, #0b1024 70%);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .section-title{ font-size: 18px; margin: 2px 0 12px; letter-spacing:.2px }
+
+    .form-grid{
+      display:grid; gap:14px;
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (max-width:640px){ .form-grid{ grid-template-columns: 1fr; } }
+
+    .row{ display:flex; flex-direction:column; gap:8px; }
+    label{ font-size:13px; color:var(--muted); display:flex; align-items:center; gap:8px }
+    input, select{
+      background: #0a1128;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+      transition: border .15s, box-shadow .15s, transform .02s;
+    }
+    input:focus, select:focus{
+      border-color: var(--ring);
+      box-shadow: 0 0 0 3px #7aa2ff33;
+    }
+
+    .inline{
+      display:flex; gap:10px; align-items:center; flex-wrap: wrap;
+    }
+    .btn{
+      appearance:none; border:0; cursor:pointer; font-weight:700;
+      padding: 11px 14px; border-radius:12px; background: var(--accent); color:white;
+      transition: transform .02s ease, background .15s ease;
+    }
+    .btn:hover{ background: var(--accent-2); }
+    .btn:active{ transform: translateY(1px); }
+    .btn.secondary{ background:#1f2a52; color:#dfebff; }
+    .btn.secondary:hover{ background:#263266; }
+
+    .results{
+      display:grid; gap:12px; grid-template-columns: repeat(3, 1fr);
+      margin-top: 10px;
+    }
+    @media (max-width:640px){ .results{ grid-template-columns: 1fr; } }
+
+    .pill{
+      background: var(--chip); border:1px solid var(--border); border-radius:14px; padding:14px;
+    }
+    .pill b{ display:block; font-size:12px; color:var(--muted); margin-bottom:4px }
+    .amt{ font-size: clamp(18px, 2.5vw, 22px); letter-spacing:.3px }
+
+    .micro{
+      display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:10px;
+    }
+    @media (max-width:640px){ .micro{ grid-template-columns: 1fr; } }
+    .kv{ background:#0a1128; border:1px dashed #223066; border-radius:12px; padding:10px; font-size:13px; color:var(--muted) }
+    .kv strong{ color:#cfe0ff }
+
+    details.info{
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      background:#0b122a;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    details.info > summary{
+      cursor: pointer;
+      font-weight: 700;
+      color: #bdd0ff;
+      list-style: none;
+    }
+    details.info > summary::-webkit-details-marker{ display:none; }
+
+    footer.note{ margin-top:12px; font-size:12px; color:var(--muted) }
+    .badge{
+      display:inline-block; font-size:11px; border:1px solid var(--border);
+      padding:4px 8px; border-radius:999px; background:#0a1128; color:#cfe0ff; margin-left:6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 class="title">Loan / PMT Calculator <span class="badge">No libraries</span></h1>
+        <p class="subtitle">Clean UI with quick explanations of APR and core terms. Change inputs to see payment, total paid, and total interest—instantly.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Inputs + Explanations -->
+      <section class="card">
+        <h2 class="section-title">Inputs</h2>
+
+        <div class="form-grid" role="form" aria-label="Loan inputs">
+          <div class="row">
+            <label for="principal">Principal (loan amount)</label>
+            <input id="principal" type="number" min="0" step="100" value="20000" inputmode="decimal" aria-describedby="principalHelp" />
+            <small id="principalHelp" class="muted" style="color:var(--muted)">How much you’re borrowing today.</small>
+          </div>
+
+          <div class="row">
+            <label for="apr">APR (% per year)</label>
+            <input id="apr" type="number" min="0" step="0.01" value="5.0" inputmode="decimal" aria-describedby="aprHelp" />
+            <small id="aprHelp" style="color:var(--muted)">
+              <strong>APR</strong> is the annual rate used to compute interest. In this simple tool we treat APR as the nominal yearly interest rate (fees excluded).
+            </small>
+          </div>
+
+          <div class="row">
+            <label for="years">Term (years)</label>
+            <input id="years" type="number" min="0.25" step="0.25" value="5" inputmode="decimal" aria-describedby="termHelp" />
+            <small id="termHelp" style="color:var(--muted)">How long you’ll take to repay the loan.</small>
+          </div>
+
+          <div class="row">
+            <label for="perYear">Payments per year</label>
+            <select id="perYear" aria-describedby="perHelp">
+              <option value="12" selected>12 — Monthly</option>
+              <option value="26">26 — Biweekly</option>
+              <option value="24">24 — Semimonthly</option>
+              <option value="4">4 — Quarterly</option>
+              <option value="1">1 — Annually</option>
+            </select>
+            <small id="perHelp" style="color:var(--muted)">How many payments you make each year.</small>
+          </div>
+        </div>
+
+        <div class="inline" style="margin-top:14px;">
+          <button id="calcBtn" class="btn" aria-label="Calculate payment">Calculate</button>
+          <button id="resetBtn" class="btn secondary" aria-label="Reset inputs">Reset</button>
+        </div>
+
+        <details class="info">
+          <summary>Loan basics (APR, term, payments) explained</summary>
+          <div style="margin-top:10px; color:var(--muted); line-height:1.55">
+            <p><strong>APR (Annual Percentage Rate):</strong> the yearly interest rate used to compute how much interest accrues. Lenders sometimes fold fees into APR, but
+            <em>this</em> calculator treats APR as a simple annual rate to keep things transparent.</p>
+            <p><strong>Term:</strong> how long you repay. Longer terms lower each payment but usually increase total interest paid.</p>
+            <p><strong>Payments per year:</strong> the frequency of payments. For example, monthly = 12, biweekly = 26. We convert APR to a per-payment rate internally.</p>
+            <p style="margin:8px 0 0;"><strong>Formula:</strong> PMT = r·PV / (1 − (1 + r)<sup>−n</sup>), where <em>r</em> = APR / paymentsPerYear and <em>n</em> = years × paymentsPerYear.</p>
+          </div>
+        </details>
+
+        <footer class="note">
+          Tip: Set APR to 0% to see pure principal repayment (no interest).
+        </footer>
+      </section>
+
+      <!-- RIGHT: Results -->
+      <section class="card" aria-live="polite">
+        <h2 class="section-title">Results</h2>
+
+        <div class="results">
+          <div class="pill">
+            <b>Payment</b>
+            <div class="amt" id="outPayment">—</div>
+          </div>
+          <div class="pill">
+            <b>Total Paid</b>
+            <div class="amt" id="outTotal">—</div>
+          </div>
+          <div class="pill">
+            <b>Total Interest</b>
+            <div class="amt" id="outInterest">—</div>
+          </div>
+        </div>
+
+        <div class="micro">
+          <div class="kv"><strong>Periodic rate (r):</strong> <span id="outR">—</span></div>
+          <div class="kv"><strong>Number of payments (n):</strong> <span id="outN">—</span></div>
+        </div>
+
+        <footer class="note">
+          Calculations are rounded to cents for display; actual lender schedules may vary.
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmtMoney = (x) =>
+      x.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
+    const fmtPct = (x) =>
+      (x*100).toLocaleString(undefined, { maximumFractionDigits: 4 }) + '%';
+
+    function compute(){
+      const PV = Number($('principal').value);
+      const apr = Number($('apr').value) / 100;
+      const years = Number($('years').value);
+      const m = Number($('perYear').value);
+
+      // basic guards
+      if (!(PV > 0) || !(years > 0) || !(m > 0) || apr < 0) {
+        $('outPayment').textContent = '—';
+        $('outTotal').textContent = '—';
+        $('outInterest').textContent = '—';
+        $('outR').textContent = '—';
+        $('outN').textContent = '—';
+        return;
+      }
+
+      const r = apr / m;        // periodic rate
+      const n = years * m;      // number of payments
+
+      let pmt;
+      if (r === 0) {
+        pmt = PV / n;
+      } else {
+        // PMT = r*PV / (1 - (1+r)^-n)
+        pmt = (r * PV) / (1 - Math.pow(1 + r, -n));
+      }
+      const total = pmt * n;
+      const interest = total - PV;
+
+      $('outPayment').textContent  = fmtMoney(pmt);
+      $('outTotal').textContent    = fmtMoney(total);
+      $('outInterest').textContent = fmtMoney(interest);
+      $('outR').textContent = fmtPct(r);
+      $('outN').textContent = n.toLocaleString();
+    }
+
+    // wire up
+    $('calcBtn').addEventListener('click', compute);
+    ['principal','apr','years','perYear'].forEach(id => $(id).addEventListener('input', compute));
+    $('resetBtn').addEventListener('click', () => {
+      $('principal').value = 20000;
+      $('apr').value = 5.0;
+      $('years').value = 5;
+      $('perYear').value = 12;
+      compute();
+    });
+
+    // initial pass
+    compute();
+  </script>
+</body>
+</html>
